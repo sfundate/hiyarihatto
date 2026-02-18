@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>ヒヤリハット報告</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap');
+
+  :root {
+    --primary: #FF6B35;
+    --primary-light: #FF8C5A;
+    --primary-pale: #FFF0EB;
+    --secondary: #2D6A4F;
+    --accent: #FFD166;
+    --bg: #FAFAF8;
+    --surface: #FFFFFF;
+    --text: #1A1A2E;
+    --text-muted: #6B7280;
+    --border: #E5E7EB;
+    --shadow: 0 4px 24px rgba(0,0,0,0.08);
+    --radius: 16px;
+    --radius-sm: 10px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Noto Sans JP', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding-bottom: 40px;
+  }
+
+  /* ===== HEADER ===== */
+  .header {
+    background: var(--primary);
+    color: white;
+    padding: 20px 20px 16px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 12px rgba(255,107,53,0.3);
+  }
+  .header-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 4px;
+  }
+  .header-icon {
+    width: 36px;
+    height: 36px;
+    background: rgba(255,255,255,0.2);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+  }
+  .header h1 {
+    font-size: 18px;
+    font-weight: 900;
+    letter-spacing: 0.05em;
+  }
+  .header-sub {
+    font-size: 11px;
+    opacity: 0.8;
+    margin-left: 46px;
+  }
+
+  /* ===== MAIN ===== */
+  .container {
+    max-width: 600px;
+    margin: 0 auto;
+    padding: 20px 16px;
+  }
+
+  /* ===== VOICE SECTION ===== */
+  .voice-card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 24px;
+    box-shadow: var(--shadow);
+    margin-bottom: 20px;
+    border: 2px solid transparent;
+    transition: border-color 0.2s;
+  }
+  .voice-card.recording {
+    border-color: #EF4444;
+    animation: pulse-border 1.5s infinite;
+  }
+  @keyframes pulse-border {
+    0%, 100% { border-color: #EF4444; box-shadow: 0 4px 24px rgba(239,68,68,0.2); }
+    50% { border-color: #FCA5A5; box-shadow: 0 4px 24px rgba(239,68,68,0.05); }
+  }
+
+  .voice-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--primary);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  .voice-hint {
+    background: var(--primary-pale);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+    font-size: 13px;
+    color: var(--primary);
+    line-height: 1.7;
+    margin-bottom: 16px;
+  }
+  .voice-hint strong {
+    font-weight: 700;
+    display: block;
+    margin-bottom: 4px;
+  }
+
+  .mic-btn {
+    width: 100%;
+    padding: 18px;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    transition: all 0.2s;
+    letter-spacing: 0.05em;
+    touch-action: manipulation;
+  }
+  .mic-btn.idle {
+    background: var(--primary);
+    color: white;
+    box-shadow: 0 4px 16px rgba(255,107,53,0.4);
+  }
+  .mic-btn.idle:active { transform: scale(0.97); }
+  .mic-btn.recording {
+    background: #EF4444;
+    color: white;
+    box-shadow: 0 4px 16px rgba(239,68,68,0.4);
+    animation: pulse-btn 1.5s infinite;
+  }
+  @keyframes pulse-btn {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.01); }
+  }
+  .mic-btn.processing {
+    background: var(--border);
+    color: var(--text-muted);
+    cursor: not-allowed;
+  }
+
+  .mic-icon {
+    font-size: 22px;
+  }
+
+  .transcript-area {
+    margin-top: 14px;
+    min-height: 60px;
+    background: #F9FAFB;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--text);
+  }
+  .transcript-area.empty {
+    color: var(--text-muted);
+    font-style: italic;
+  }
+
+  /* ===== AI PROCESS BTN ===== */
+  .process-btn {
+    width: 100%;
+    padding: 16px;
+    background: var(--secondary);
+    color: white;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 12px;
+    transition: all 0.2s;
+    touch-action: manipulation;
+  }
+  .process-btn:active { transform: scale(0.98); }
+  .process-btn:disabled {
+    background: var(--border);
+    color: var(--text-muted);
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  /* ===== FORM SECTION ===== */
+  .form-card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 24px;
+    box-shadow: var(--shadow);
+    margin-bottom: 20px;
+  }
+  .form-card-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-muted);
+    letter-spacing: 0.08em;
+    margin-bottom: 18px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .field-row {
+    margin-bottom: 14px;
+  }
+  .field-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-muted);
+    letter-spacing: 0.08em;
+    margin-bottom: 5px;
+    text-transform: uppercase;
+  }
+  .field-input, .field-select, .field-textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 14px;
+    color: var(--text);
+    background: white;
+    transition: border-color 0.15s;
+    outline: none;
+  }
+  .field-input:focus, .field-select:focus, .field-textarea:focus {
+    border-color: var(--primary);
+  }
+  .field-textarea {
+    min-height: 80px;
+    resize: vertical;
+    line-height: 1.6;
+  }
+
+  /* 重要度チップ */
+  .chips {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .chip {
+    padding: 7px 16px;
+    border-radius: 100px;
+    font-size: 13px;
+    font-weight: 700;
+    border: 2px solid var(--border);
+    cursor: pointer;
+    transition: all 0.15s;
+    touch-action: manipulation;
+    background: white;
+    color: var(--text-muted);
+  }
+  .chip.selected-high   { background: #FEE2E2; border-color: #EF4444; color: #EF4444; }
+  .chip.selected-medium { background: #FEF3C7; border-color: #F59E0B; color: #B45309; }
+  .chip.selected-low    { background: #D1FAE5; border-color: #10B981; color: #065F46; }
+
+
+  /* 解析結果プレビュー */
+  .parsed-preview {
+    margin-top: 14px;
+    background: #F0FDF4;
+    border: 1.5px solid #86EFAC;
+    border-radius: var(--radius-sm);
+    padding: 14px;
+    font-size: 13px;
+    line-height: 2;
+  }
+  .parsed-preview .preview-row {
+    display: flex;
+    gap: 8px;
+  }
+  .parsed-preview .preview-label {
+    color: var(--text-muted);
+    font-weight: 700;
+    min-width: 72px;
+    flex-shrink: 0;
+  }
+  .parsed-preview .preview-value {
+    color: var(--text);
+    font-weight: 500;
+  }
+  .parsed-preview .preview-value.empty {
+    color: #D1D5DB;
+  }
+
+  /* テキストエリア入力方式 */
+  .textarea-wrapper {
+    position: relative;
+    margin-bottom: 12px;
+  }
+  .voice-textarea {
+    width: 100%;
+    padding: 14px;
+    border: 2px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 15px;
+    color: var(--text);
+    line-height: 1.7;
+    resize: none;
+    outline: none;
+    transition: border-color 0.2s;
+    background: white;
+  }
+  .voice-textarea:focus {
+    border-color: var(--primary);
+  }
+  .voice-textarea::placeholder {
+    color: var(--text-muted);
+    font-size: 14px;
+  }
+  .clear-btn {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    background: var(--border);
+    border: none;
+    border-radius: 100px;
+    padding: 4px 10px;
+    font-size: 12px;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-family: 'Noto Sans JP', sans-serif;
+  }
+  /* ===== SUBMIT ===== */
+  .submit-btn {
+    width: 100%;
+    padding: 20px;
+    background: var(--primary);
+    color: white;
+    border: none;
+    border-radius: var(--radius);
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 17px;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(255,107,53,0.4);
+    transition: all 0.2s;
+    letter-spacing: 0.08em;
+    touch-action: manipulation;
+  }
+  .submit-btn:active { transform: scale(0.98); box-shadow: 0 2px 10px rgba(255,107,53,0.3); }
+  .submit-btn:disabled { background: var(--border); color: var(--text-muted); box-shadow: none; cursor: not-allowed; transform: none; }
+
+  /* ===== TOAST ===== */
+  .toast {
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--text);
+    color: white;
+    padding: 14px 24px;
+    border-radius: 100px;
+    font-size: 14px;
+    font-weight: 700;
+    z-index: 999;
+    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    white-space: nowrap;
+    max-width: 90vw;
+    text-align: center;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  .toast.success { background: var(--secondary); }
+  .toast.error { background: #EF4444; }
+
+  /* ===== SETTINGS ===== */
+  .settings-toggle {
+    text-align: center;
+    margin-bottom: 16px;
+  }
+  .settings-toggle button {
+    background: none;
+    border: 1.5px solid var(--border);
+    border-radius: 100px;
+    padding: 8px 20px;
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 13px;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+  .settings-panel {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 20px;
+    box-shadow: var(--shadow);
+    margin-bottom: 20px;
+    display: none;
+  }
+  .settings-panel.open { display: block; }
+  .settings-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-muted);
+    margin-bottom: 14px;
+  }
+
+  /* ===== HISTORY ===== */
+  .history-section {
+    margin-top: 8px;
+  }
+  .history-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+    letter-spacing: 0.05em;
+  }
+  .history-item {
+    background: var(--surface);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+    margin-bottom: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    font-size: 13px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .history-item-left { flex: 1; }
+  .history-item-time { font-size: 11px; color: var(--text-muted); margin-bottom: 3px; }
+  .history-item-content { color: var(--text); line-height: 1.5; }
+  .badge {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 100px;
+    font-size: 11px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .badge-high   { background: #FEE2E2; color: #EF4444; }
+  .badge-medium { background: #FEF3C7; color: #B45309; }
+  .badge-low    { background: #D1FAE5; color: #065F46; }
+
+  /* API KEY notice */
+  .api-notice {
+    background: #FFFBEB;
+    border: 1.5px solid #FCD34D;
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+    font-size: 13px;
+    color: #92400E;
+    margin-bottom: 16px;
+    line-height: 1.6;
+  }
+  .api-notice strong { font-weight: 700; }
+
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  @media (max-width: 380px) {
+    .two-col { grid-template-columns: 1fr; }
+  }
+
+  /* マイク許可バナー */
+  .mic-permission-banner {
+    background: #FEF3C7;
+    border: 1.5px solid #F59E0B;
+    border-radius: var(--radius-sm);
+    padding: 14px 16px;
+    margin-bottom: 16px;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    font-size: 13px;
+    color: #92400E;
+    line-height: 1.6;
+  }
+  .mic-permission-banner span { font-size: 22px; flex-shrink: 0; }
+  .mic-permission-banner strong { font-weight: 700; display: block; margin-bottom: 2px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div class="header-icon">🔔</div>
+    <h1>ヒヤリハット報告</h1>
+  </div>
+  <div class="header-sub">キーボード🎙で話す → 送信の2ステップ</div>
+</div>
+
+<div class="container">
+
+  <!-- 隠しフィールド（自動入力用） -->
+  <div style="display:none;">
+    <input id="f_time">
+    <input id="f_place">
+    <select id="f_category">
+      <option></option>
+      <option>転倒リスク</option><option>誤飲・誤食</option><option>熱中症・体調不良</option>
+      <option>噛みつき・ひっかき</option><option>はさみ・刃物</option><option>アレルギー</option>
+      <option>施設・設備</option><option>不審者・安全</option><option>その他</option>
+    </select>
+    <select id="f_person">
+      <option></option>
+      <option>子ども</option><option>複数の子ども</option><option>保護者</option><option>職員</option>
+    </select>
+    <input id="f_content">
+    <input id="f_action">
+    <input id="f_staff">
+    <span id="chip-high"></span>
+    <span id="chip-medium"></span>
+    <span id="chip-low"></span>
+  </div>
+
+  <!-- マイク許可バナー -->
+  <div class="mic-permission-banner" id="micBanner" style="display:none;">
+    <span>⚠️</span>
+    <div>
+      <strong>マイクの許可が必要です</strong>
+      ブラウザのアドレスバー左の 🔒 アイコンをタップ →「マイク」を<strong>許可</strong>に変更 → ページを再読み込みしてください。
+    </div>
+  </div>
+  <!-- STEP 1: 音声入力 -->
+  <div class="voice-card" id="voiceCard">
+    <div class="voice-label">🎙 STEP 1 ― 話してください</div>
+    <div class="voice-hint">
+      <strong>① テキストエリアをタップ → キーボードの🎙をタップして話す</strong>
+      例：「さんじごろ えんていで Aちゃんが 走ってて だんさで つまずきそうになった こえかけした 担当は牧野」
+    </div>
+    <div class="textarea-wrapper">
+      <textarea
+        id="transcript"
+        class="voice-textarea"
+        placeholder="ここをタップしてキーボードを出す&#10;🎙マイクボタンで話す（またはそのまま入力）"
+        oninput="onTranscriptInput()"
+        rows="4"
+      ></textarea>
+      <button class="clear-btn" id="clearBtn" onclick="clearTranscript()" style="display:none;">✕ クリア</button>
+    </div>
+    <button class="process-btn" id="processBtn" onclick="processWithAI()" disabled>
+      <span>✨</span> 解析して送信準備
+    </button>
+    <div class="parsed-preview" id="parsedPreview" style="display:none;"></div>
+  </div>  <!-- 設定 -->
+  <div class="settings-toggle">
+    <button onclick="toggleSettings()">⚙️ 送信先・API設定</button>
+  </div>
+
+  <div class="settings-panel" id="settingsPanel">
+    <div class="settings-title">⚙️ 設定</div>
+    <div class="field-row">
+      <div class="field-label">施設名</div>
+      <input type="text" class="field-input" id="facilityName" placeholder="例：○○保育園" oninput="saveSettings()">
+    </div>
+  </div>
+
+  <!-- STEP 3: 送信 -->
+  <button class="submit-btn" id="submitBtn" onclick="submitReport()">
+    📤 STEP 2 ― 送信する
+  </button>
+
+  <!-- 最近の記録 -->
+  <div class="history-section" id="historySection">
+    <div class="history-title">📂 最近の報告（端末内）</div>
+    <div id="historyList"></div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== STATE =====
+let isRecording = false;
+let recognition = null;
+let currentTranscript = '';
+let selectedSeverity = '';
+let settings = {};
+
+// ===== INIT =====
+window.onload = async () => {
+  loadSettings();
+  renderHistory();
+  // 今日の日時をデフォルト設定
+  const now = new Date();
+  const hhmm = now.getHours().toString().padStart(2,'0') + ':' + now.getMinutes().toString().padStart(2,'0') + '頃';
+  document.getElementById('f_time').value = hhmm;
+
+  // マイク権限チェック不要（テキストエリア方式）
+  if (false && navigator.permissions) {
+    try {
+      const result = await navigator.permissions.query({ name: 'microphone' });
+      if (result.state === 'denied') {
+        showMicBanner();
+      }
+      result.onchange = () => {
+        if (result.state === 'denied') showMicBanner();
+        else hideMicBanner();
+      };
+    } catch(e) { /* 権限APIが使えないブラウザは無視 */ }
+  }
+};
+
+function showMicBanner() {
+  document.getElementById('micBanner').style.display = 'flex';
+}
+function hideMicBanner() {
+  document.getElementById('micBanner').style.display = 'none';
+}
+
+function loadSettings() {
+  try {
+    const s = JSON.parse(localStorage.getItem('hhr_settings') || '{}');
+    settings = s;
+    if (s.facilityName) document.getElementById('facilityName').value = s.facilityName;
+    if (s.staffName)    document.getElementById('f_staff').value = s.staffName;
+  } catch(e) {}
+}
+
+function saveSettings() {
+  settings = {
+    facilityName: document.getElementById('facilityName').value,
+  };
+  localStorage.setItem('hhr_settings', JSON.stringify(settings));
+}
+
+function toggleSettings() {
+  document.getElementById('settingsPanel').classList.toggle('open');
+}
+
+// ===== TEXTAREA入力 =====
+function onTranscriptInput() {
+  const ta = document.getElementById('transcript');
+  const val = ta.value.trim();
+  document.getElementById('clearBtn').style.display = val ? 'block' : 'none';
+  document.getElementById('processBtn').disabled = !val;
+  currentTranscript = val;
+}
+
+function clearTranscript() {
+  const ta = document.getElementById('transcript');
+  ta.value = '';
+  currentTranscript = '';
+  document.getElementById('clearBtn').style.display = 'none';
+  document.getElementById('processBtn').disabled = true;
+  document.getElementById('parsedPreview').style.display = 'none';
+}
+// ===== 自動入力（キーワード解析） =====
+function processWithAI() {
+  const transcript = document.getElementById('transcript').value.trim();
+  if (!transcript) {
+    showToast('先に話してください', 'error');
+    return;
+  }
+  simpleParseTranscript(transcript);
+  showToast('✅ 解析完了！そのまま送信できます', 'success');
+}
+
+function simpleParseTranscript(text) {
+  const now = new Date();
+
+  // 時刻
+  let time = '';
+  const timeNum = text.match(/([0-2]?[0-9])\s*[時:：]\s*([0-5]?[0-9])?(\s*[半])?/);
+  if (timeNum) {
+    const h = timeNum[1].padStart(2,'0');
+    const m = timeNum[3] ? '30' : (timeNum[2] ? timeNum[2].padStart(2,'0') : '00');
+    time = h + ':' + m + '頃';
+  }
+  if (!time) {
+    const kanjiMap = {'いち':'1','に':'2','さん':'3','し':'4','よ':'4','ご':'5','ろく':'6','なな':'7','しち':'7','はち':'8','く':'9','きゅう':'9','じゅう':'10','じゅういち':'11','じゅうに':'12','じゅうさん':'13','じゅうし':'14','じゅうよ':'14','じゅうご':'15','じゅうろく':'16','じゅうなな':'17','じゅうしち':'17','じゅうはち':'18','じゅうく':'19','じゅうきゅう':'19'};
+    const t = text.replace(/[　 ]/g,'');
+    for (const [k,v] of Object.entries(kanjiMap)) {
+      const r = new RegExp(k + 'じ(はん)?');
+      const m2 = t.match(r);
+      if (m2) { time = v.padStart(2,'0') + ':' + (m2[1]?'30':'00') + '頃'; break; }
+    }
+  }
+  if (!time) time = now.getHours().toString().padStart(2,'0') + ':' + now.getMinutes().toString().padStart(2,'0') + '頃';
+
+  // 場所
+  const placeList = [['園庭','えんてい'],['ホール','ほーる'],['保育室','ほいくしつ'],['教室','きょうしつ'],['廊下','ろうか'],['トイレ','といれ','おてあらい'],['玄関','げんかん'],['階段','かいだん'],['食堂','しょくどう'],['遊戯室','ゆうぎしつ'],['プール','ぷーる'],['砂場','すなば'],['駐車場','ちゅうしゃじょう'],['体育館','たいいくかん'],['テラス','てらす'],['ベランダ','べらんだ'],['給食室','きゅうしょくしつ'],['職員室','しょくいんしつ'],['屋外','おくがい'],['屋内','おくない']];
+  let place = '';
+  for (const group of placeList) {
+    const found = group.find(w => text.includes(w));
+    if (found) { place = group[0]; break; }
+  }
+
+  // カテゴリ
+  const catMap = [
+    {cat:'転倒リスク',       w:['転倒','転げ','ころん','つまずき','つまずい','滑っ','すべ','よろけ','バランス','落下','おっこ','段差','だんさ','走って']},
+    {cat:'誤飲・誤食',       w:['誤飲','誤食','飲み込','口に入','異物','ビーズ','ボタン','コイン','電池']},
+    {cat:'熱中症・体調不良', w:['熱中症','発熱','高熱','体調不良','気分が悪','気持ち悪','嘔吐','吐い','ぐったり','意識','けいれん','頭痛','腹痛']},
+    {cat:'噛みつき・ひっかき',w:['噛みつ','かみつ','ひっかき','引っかき','たたい','叩い','蹴り','けんか','喧嘩']},
+    {cat:'はさみ・刃物',     w:['はさみ','ハサミ','刃物','ナイフ','カッター','とがった','尖った']},
+    {cat:'アレルギー',       w:['アレルギー','じんましん','蕁麻疹','発疹','かゆ','腫れ','アナフィラキシー']},
+    {cat:'施設・設備',       w:['壊れ','破損','設備','施設','ドア','窓','フェンス','遊具','ブランコ','滑り台','鉄棒']},
+    {cat:'不審者・安全',     w:['不審者','知らない人','連れ去','いなくなっ','迷子','脱走','施錠']},
+  ];
+  let category = 'その他';
+  for (const {cat,w} of catMap) { if (w.some(k => text.includes(k))) { category = cat; break; } }
+
+  // 当事者
+  let person = '子ども';
+  if (/複数|みんな|子どもたち|数人|何人/.test(text)) person = '複数の子ども';
+  else if (/保護者|お父|お母|親御/.test(text)) person = '保護者';
+  else if (/職員|先生|保育士|スタッフ/.test(text)) person = '職員';
+
+  // 重要度
+  let severity = '中';
+  if (/骨折|出血|意識|救急|病院|119|大怪我|緊急|危険|危なかった|あぶなかった/.test(text)) severity = '高';
+  else if (/軽微|ちょっと|少し|すこし|問題なし|大丈夫|だいじょうぶ/.test(text)) severity = '低';
+
+  // 初動対応
+  const actionMap2 = [[['声かけ','声をかけ','こえかけ','声掛け'],'声かけ'],[['応急処置'],'応急処置'],[['保護者連絡','保護者に連絡'],'保護者連絡'],[['病院'],'病院受診'],[['冷やし','冷却'],'冷却処置'],[['安静'],'安静'],[['観察','様子を見'],'様子観察'],[['注意'],'注意・指導'],[['見守り'],'見守り']];
+  let action = '';
+  for (const [words,label] of actionMap2) { if (words.some(w => text.includes(w))) { action = label; break; } }
+
+  // 担当者
+  let staff = '';
+  const sm = text.match(/担当[はがのは]?\s*([^\s。、]{1,6})/);
+  if (sm) staff = sm[1].replace(/[。、です]/g,'').trim();
+
+  fillForm({time, place, category, person, severity, content: text, action, staff});
+}
+
+function fillForm(d) {
+  if (d.time)     document.getElementById('f_time').value = d.time;
+  if (d.place)    document.getElementById('f_place').value = d.place;
+  if (d.category) {
+    const sel = document.getElementById('f_category');
+    for (let opt of sel.options) { if (opt.value === d.category) { sel.value = d.category; break; } }
+  }
+  if (d.person) {
+    const sel = document.getElementById('f_person');
+    for (let opt of sel.options) { if (opt.value === d.person) { sel.value = d.person; break; } }
+  }
+  if (d.severity) selectSeverity(d.severity);
+  if (d.content)  document.getElementById('f_content').value = d.content;
+  if (d.action)   document.getElementById('f_action').value = d.action;
+  if (d.staff)    document.getElementById('f_staff').value = d.staff;
+
+  const sevLabel = {'高':'🔴 高','中':'🟡 中','低':'🟢 低'}[d.severity] || d.severity || '―';
+  const rows = [['🕐 時刻',d.time],['📍 場所',d.place],['📂 カテゴリ',d.category],['👤 当事者',d.person],['⚠️ 重要度',sevLabel],['💬 内容',d.content?(d.content.slice(0,40)+(d.content.length>40?'…':'')):''],['🩹 初動対応',d.action],['👩‍🏫 担当者',d.staff]];
+  const html = rows.map(([label,val]) => '<div class="preview-row"><span class="preview-label">'+label+'</span><span class="preview-value'+(val?'':' empty')+'">'+(val||'未検出')+'</span></div>').join('');
+  const preview = document.getElementById('parsedPreview');
+  preview.innerHTML = html;
+  preview.style.display = 'block';
+}
+
+function selectSeverity(val) {
+  selectedSeverity = val;
+  document.getElementById('chip-high').className   = 'chip' + (val === '高' ? ' selected-high' : '');
+  document.getElementById('chip-medium').className = 'chip' + (val === '中' ? ' selected-medium' : '');
+  document.getElementById('chip-low').className    = 'chip' + (val === '低' ? ' selected-low' : '');
+}
+
+async function submitReport() {
+  const report = {
+    timestamp: new Date().toLocaleString('ja-JP'),
+    facility:  document.getElementById('facilityName').value || settings.facilityName || '',
+    time:      document.getElementById('f_time').value,
+    place:     document.getElementById('f_place').value,
+    category:  document.getElementById('f_category').value,
+    person:    document.getElementById('f_person').value,
+    severity:  selectedSeverity,
+    content:   document.getElementById('f_content').value,
+    action:    document.getElementById('f_action').value,
+    staff:     document.getElementById('f_staff').value,
+    rawVoice:  currentTranscript,
+  };
+  if (!report.content) { showToast('先に音声を入力してください', 'error'); return; }
+  saveToHistory(report);
+  const gasUrl = 'https://script.google.com/macros/s/AKfycbw_kFqiOmJG7mfnqvl4Qu1IKjttF_PQQ97w2W-Wzqp_I5Njq-mTe5BJKKAh-u03o8Qa/exec';
+  const btn = document.getElementById('submitBtn');
+  btn.disabled = true;
+  btn.textContent = '送信中...';
+  try {
+    await fetch(gasUrl, {method:'POST', mode:'no-cors', headers:{'Content-Type':'application/json'}, body:JSON.stringify(report)});
+    showToast('✅ スプレッドシートに保存しました！', 'success');
+  } catch(e) {
+    showToast('送信失敗。端末には保存済みです', 'error');
+  }
+  btn.disabled = false;
+  btn.innerHTML = '📤 STEP 2 ― 送信する';
+  resetForm();
+  renderHistory();
+}
+
+function resetForm() {
+  currentTranscript = ''; selectedSeverity = '';
+  document.getElementById('transcript').value = '';
+  document.getElementById('clearBtn').style.display = 'none';
+  ['f_place','f_category','f_person','f_content','f_action'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('chip-high').className = document.getElementById('chip-medium').className = document.getElementById('chip-low').className = 'chip';
+  const now = new Date();
+  document.getElementById('f_time').value = now.getHours().toString().padStart(2,'0') + ':' + now.getMinutes().toString().padStart(2,'0') + '頃';
+  document.getElementById('processBtn').disabled = true;
+  document.getElementById('parsedPreview').style.display = 'none';
+}
+
+function saveToHistory(report) {
+  let h = JSON.parse(localStorage.getItem('hhr_history') || '[]');
+  h.unshift(report);
+  if (h.length > 20) h = h.slice(0,20);
+  localStorage.setItem('hhr_history', JSON.stringify(h));
+}
+
+function renderHistory() {
+  const history = JSON.parse(localStorage.getItem('hhr_history') || '[]');
+  const el = document.getElementById('historyList');
+  if (!history.length) { el.innerHTML = '<div style="color:var(--text-muted);font-size:13px;text-align:center;padding:16px;">まだ報告はありません</div>'; return; }
+  el.innerHTML = history.slice(0,5).map(r => {
+    const sc = r.severity==='高'?'badge-high':r.severity==='中'?'badge-medium':'badge-low';
+    return '<div class="history-item"><div class="history-item-left"><div class="history-item-time">'+r.timestamp+' ／ '+(r.place||'場所不明')+' ／ '+(r.staff||'担当不明')+'</div><div class="history-item-content">'+((r.content||'').slice(0,50))+((r.content||'').length>50?'…':'')+'</div></div><span class="badge '+sc+'">'+(r.severity||'―')+'</span></div>';
+  }).join('');
+}
+
+function showToast(msg, type) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast show' + (type ? ' ' + type : '');
+  setTimeout(() => { el.className = 'toast'; }, 3000);
+}
+</script>
+
+</body>
+</html>
